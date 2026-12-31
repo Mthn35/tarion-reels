@@ -4,7 +4,7 @@ import { addDays, weekdayOf } from '../src/domain/dates';
 import { jobContractHtml } from '../src/domain/documents';
 import { buildPlan, daySummary, freeSaturdays, holdsDate, jobAgenda, jobClashes, jobCommissions, jobMoney, jobTotal, moveJob, openInstallments, slot, stockLeft, taskDue } from '../src/domain/jobs';
 import { jobMessages } from '../src/domain/messages';
-import { fieldsFor, isStockTerms, JOBS, PANEL, stageOf, termsFor, TRAVEL } from '../src/domain/panels';
+import { isStockTerms, JOBS, PANEL, termsFor } from '../src/domain/panels';
 import { demoData } from '../src/domain/seed';
 import { PANELS, type Entry, type Job, type JobPanel, type Resource } from '../src/domain/types';
 
@@ -74,20 +74,6 @@ describe('ekip ve depo', () => {
   });
 });
 
-describe('balayı', () => {
-  const trip = (over: Partial<Job> = {}) => job({ panel: 'balayi', type: TRAVEL, stage: 'booked', resourceId: undefined, endDate: '2027-02-13', ...over });
-  it('pasaport 6 aydan önce bitiyorsa uyarır', () => {
-    expect(clash(trip({ passportUntil: '2027-06-01' }), [])).toEqual(['soft']);
-    expect(clash(trip({ passportUntil: '2028-01-01' }), [])).toEqual([]);
-  });
-  it('tur ile siparişin alanları ve aşama adları ayrıdır', () => {
-    expect(fieldsFor(trip()).map((f) => f.key)).toEqual(['place', 'hotel', 'reservation']);
-    expect(fieldsFor(trip({ type: 'Davetiye' })).map((f) => f.key)).toEqual(['reservation']);
-    expect(stageOf(trip()).label).toBe('Rezervasyon yapıldı');
-    expect(stageOf(trip({ type: 'Davetiye' })).label).toBe('Sipariş verildi');
-  });
-});
-
 describe('hesap ve taksit', () => {
   it('kişi başı fiyatı davetliyle çarpar, maliyeti kârdan düşer', () => {
     const j = job({ lines: [line({ perGuest: true, price: 95000, cost: 40000 }), line({ price: 1000000 })], discount: 500000 });
@@ -147,10 +133,6 @@ describe('günlük liste', () => {
     expect(a.options.map((x) => x.detail)).toEqual(['Opsiyon süresi doldu']);
     expect(a.stale.map((x) => x.job.id)).toEqual(['c']);
     expect(holdsDate(jobs[1]!, NOW)).toBe(false);
-  });
-  it('yoldaki çifti dönene kadar gösterir', () => {
-    const trip = job({ panel: 'balayi', type: TRAVEL, stage: 'ready', date: '2027-01-08', endDate: '2027-01-12' });
-    expect(jobAgenda({ jobs: [trip], entries: [] }, 'balayi', NOW, NOW).today[0]!.detail).toBe('Yolda, dönüş 12 Oca');
   });
 });
 

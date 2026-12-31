@@ -11,6 +11,9 @@ import { Button, css, T } from '../ui/kit';
 import { useLookups } from '../ui/records';
 import { useTheme } from '../ui/theme';
 
+/** Sunucu 64 KB'tan büyük kaydı almaz; imza bunun yarısını geçmesin. */
+const MAX_PATH = 32_000;
+
 export function SignatureScreen() {
   const t = useTheme();
   const nav = useNav();
@@ -41,7 +44,7 @@ export function SignatureScreen() {
           onMoveShouldSetResponder={() => true}
           onResponderTerminationRequest={() => false}
           onResponderGrant={(e) => { drawing.current = true; const p = point(e); setPath((d) => `${d}M${p}L${p}`); }}
-          onResponderMove={(e) => { if (drawing.current) { const p = point(e); setPath((d) => `${d}L${p}`); } }}
+          onResponderMove={(e) => { if (drawing.current) { const p = point(e); setPath((d) => (d.length < MAX_PATH ? `${d}L${p}` : d)); } }}
           onResponderRelease={() => { drawing.current = false; }}
           style={{ width: '100%', aspectRatio: SIGNATURE_SIZE.width / SIGNATURE_SIZE.height, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: t.line, overflow: 'hidden' }}
         >

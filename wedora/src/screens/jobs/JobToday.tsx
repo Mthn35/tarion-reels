@@ -12,6 +12,7 @@ import { useStore } from '../../store/useStore';
 import { HeaderArt, LogoMark } from '../../ui/Brand';
 import { Check, Plus, SettingsIcon, Tags } from '../../ui/icons';
 import { Button, css, Empty, IconButton, ListRow, Section, T } from '../../ui/kit';
+import { SyncNote } from '../Account';
 import { useTheme } from '../../ui/theme';
 import { JobRow, useJobPanel, useJobText } from './shared';
 
@@ -21,9 +22,8 @@ const FIGURES: Record<JobPanel, (a: Agenda) => [string, number][]> = {
   foto: (a) => [['Çekim', a.today.length], ['Hazırlık', a.tasks.length], ['Teslim', a.deliveries.length], ['Taksit', a.payments.length]],
   organizasyon: (a) => [['Kurulum', a.today.length], ['Görev', a.tasks.length], ['Bu hafta', a.soon.length], ['Taksit', a.payments.length]],
   kuafor: (a) => [['Randevu', a.today.length], ['Gelin', a.today.filter((x) => x.job.type === 'Gelin').length], ['Bu hafta', a.soon.length], ['Dünden', a.stale.length]],
-  balayi: (a) => [['Yolda', a.today.length], ['Gidecek', a.soon.length], ['Teslim', a.deliveries.length], ['Taksit', a.payments.length]],
 };
-const TODAY_TITLE: Record<JobPanel, string> = { salon: 'Bugünkü etkinlikler', foto: 'Bugünkü çekimler', organizasyon: 'Bugün kurulum', kuafor: 'Sıradaki randevular', balayi: 'Şu an yolda' };
+const TODAY_TITLE: Record<JobPanel, string> = { salon: 'Bugünkü etkinlikler', foto: 'Bugünkü çekimler', organizasyon: 'Bugün kurulum', kuafor: 'Sıradaki randevular' };
 
 export function JobToday() {
   const t = useTheme();
@@ -58,6 +58,7 @@ export function JobToday() {
             <IconButton icon={SettingsIcon} label="Ayarlar" color={t.onField} onPress={() => nav.navigate('Settings')} />
           </View>
           <T s={30} w={700} c={t.onField} accessibilityRole="header" style={{ marginTop: 6 }}>{longDay(now)}</T>
+          <SyncNote color={t.onFieldSub} />
           <View style={{ flexDirection: 'row', marginTop: 20 }}>
             {figures.map(([label, n]) => (
               <View key={label} style={{ flex: 1 }}>

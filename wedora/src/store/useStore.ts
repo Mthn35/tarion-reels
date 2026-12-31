@@ -7,7 +7,7 @@ import { rentalMoney, settleReturn, type ReturnInput } from '../domain/finance';
 import { demoData } from '../domain/seed';
 import { isStockTerms, JOBS, PANEL, termsFor } from '../domain/panels';
 import { storage } from '../platform/storage';
-import { EMPTY_DATA, type Entry, type ID, type PanelKey, type Rental, type Settings, type ShopData } from '../domain/types';
+import { EMPTY_DATA, PANELS, type Entry, type ID, type PanelKey, type Rental, type Settings, type ShopData } from '../domain/types';
 
 type Lists = Omit<ShopData, 'settings'>;
 type Item<K extends keyof Lists> = Lists[K][number];
@@ -110,7 +110,10 @@ export const useStore = create<Store>()(
         const settings = { ...current.settings, ...data.settings };
         // Paneller gelmeden önce tek iş gelinlik kiralamaydı.
         if (settings.onboarded && !settings.panel) settings.panel = 'gelinlik';
-        return { ...current, ...data, settings };
+        // Kaldırılan bir panelle kaydedilmişse kullanıcı yeniden seçer.
+        if (settings.panel && !PANELS.includes(settings.panel)) Object.assign(settings, { panel: null, onboarded: false });
+        const known = <T extends { panel: PanelKey }>(rows: T[] | undefined) => (rows ?? []).filter((r) => PANELS.includes(r.panel));
+        return { ...current, ...data, jobs: known(data.jobs), services: known(data.services), settings };
       },
     },
   ),

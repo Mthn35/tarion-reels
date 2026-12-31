@@ -1,7 +1,7 @@
 import { fullDay, longDay } from './dates';
 import type { JobMoney } from './jobs';
 import { money } from './money';
-import { isTravel, PANEL, SESSIONS, stageOf } from './panels';
+import { PANEL, SESSIONS, stageOf } from './panels';
 import type { RentalMoney } from './finance';
 import type { Appointment, Customer, Installment, Job, Kurus, Rental, Settings } from './types';
 
@@ -60,17 +60,15 @@ export function jobMessages(j: Job, c: Customer, m: JobMoney, due: (Installment 
   const stage = stageOf(j);
   const items = j.lines.map((l) => l.name).join(', ');
   const debt = m.balance > 0 ? ` Kalan ödemeniz ${money(m.balance)}.` : '';
-  const when = j.panel === 'salon' ? `${fullDay(j.date)}, ${SESSIONS[j.session].toLocaleLowerCase('tr')}` : j.panel === 'balayi' ? fullDay(j.date) : `${fullDay(j.date)} saat ${j.time}`;
+  const when = j.panel === 'salon' ? `${fullDay(j.date)}, ${SESSIONS[j.session].toLocaleLowerCase('tr')}` : `${fullDay(j.date)} saat ${j.time}`;
   if (j.stage === 'quote') add('quote', 'Teklif', `${j.type} teklifimiz: ${items || PANEL[j.panel].income}. Toplam ${money(m.total)}. Tarih ${when}.`);
   if (j.stage === 'option') add('option', 'Opsiyon bilgisi', `${when} sizin için ayrıldı.${j.optionUntil ? ` ${fullDay(j.optionUntil)} gününe kadar kesinleştirmenizi bekliyoruz.` : ''}`);
   if (['confirmed', 'booked', 'planning', 'setup'].includes(j.stage)) {
-    if (isTravel(j)) add('confirm', 'Seyahat bilgisi', `${j.fields.place ? `${j.fields.place} seyahatiniz` : 'Seyahatiniz'} için rezervasyonunuz yapıldı. Gidiş ${fullDay(j.date)}, dönüş ${fullDay(j.endDate)}.${debt}`);
-    else if (j.panel === 'balayi') add('confirm', 'Sipariş onayı', `${items || j.type} siparişiniz alındı. Teslim tarihi ${fullDay(j.date)}.${debt}`);
-    else add('confirm', 'Onay', `${j.type} için kaydınız yapıldı. ${when}.${debt}`);
+    add('confirm', 'Onay', `${j.type} için kaydınız yapıldı. ${when}.${debt}`);
     if (j.panel === 'kuafor' || j.panel === 'foto') add('remind', 'Hatırlatma', `${longDay(j.date)} saat ${j.time} için ${j.type.toLocaleLowerCase('tr')} ${j.panel === 'foto' ? 'çekiminiz' : 'randevunuz'} var.${j.fields.place ? ` Yer: ${j.fields.place}.` : ''} Gelemeyecekseniz haber verir misiniz?`);
   }
   if (j.stage === 'selection') add('select', 'Fotoğraf seçimi', `Fotoğraflarınız hazır.${j.fields.gallery ? ` Buradan seçebilirsiniz: ${j.fields.gallery}` : ''} Seçiminizi iletince kurguya başlıyoruz.`);
-  if (j.stage === 'ready') add('ready', 'Teslime hazır', isTravel(j) ? `Biletleriniz ve evraklarınız hazır.${debt}` : `${j.panel === 'foto' ? 'Fotoğraf ve albümünüz' : items || 'Siparişiniz'} teslime hazır.${debt}`);
+  if (j.stage === 'ready') add('ready', 'Teslime hazır', `Fotoğraf ve albümünüz teslime hazır.${debt}`);
   const next = due.find((p) => p.open > 0);
   if (m.balance > 0) add('payment', 'Ödeme hatırlatma', next ? `${fullDay(next.date)} tarihli ${money(next.open)} ödemenizi hatırlatmak isteriz. Toplam kalan ${money(m.balance)}.` : `${j.no} numaralı işleminizden kalan ödemeniz ${money(m.balance)}.`);
   if (stage.key === 'done') add('thanks', 'Teşekkür', 'Bizi tercih ettiğiniz için teşekkür ederiz. Yorumunuzu duymak isteriz.');

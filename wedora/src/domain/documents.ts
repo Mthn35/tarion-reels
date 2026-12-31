@@ -3,7 +3,7 @@ import { fullDay } from './dates';
 import type { RentalMoney } from './finance';
 import { lineTotal, type JobMoney } from './jobs';
 import { money } from './money';
-import { dateLabelFor, fieldsFor, isTravel, JOBS, SESSIONS } from './panels';
+import { JOBS, SESSIONS } from './panels';
 import { MEASURES, type Customer, type Entry, type Job, type MeasureKey, type Product, type Rental, type Resource, type Settings } from './types';
 
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -115,12 +115,11 @@ export function jobContractHtml(j: Job, c: Customer, hall: Resource | undefined,
   const clock = config.time ? `, saat ${j.time}` : j.panel === 'salon' ? `, ${SESSIONS[j.session].toLocaleLowerCase('tr')}` : '';
   const plan = j.plan.length ? `<h2>Ödeme planı</h2><table>${j.plan.map((p) => row(fullDay(p.date), money(p.amount))).join('')}</table>` : '';
   const facts = [
-    `${dateLabelFor(j)}: ${fullDay(j.date)}${clock}`,
-    isTravel(j) ? `Dönüş: ${fullDay(j.endDate)}` : '',
+    `${config.dateLabel}: ${fullDay(j.date)}${clock}`,
     hall ? esc(hall.name) : '',
     config.guests && j.guests ? `${j.guests} davetli` : '',
     j.deliverDue ? `Teslim: ${fullDay(j.deliverDue)}` : '',
-    ...fieldsFor(j).filter((f) => f.key !== 'gallery' && f.key !== 'formula' && j.fields[f.key]).map((f) => `${f.label}: ${esc(j.fields[f.key]!)}`),
+    ...config.fields.filter((f) => f.key !== 'gallery' && f.key !== 'formula' && j.fields[f.key]).map((f) => `${f.label}: ${esc(j.fields[f.key]!)}`),
   ].filter(Boolean).join('<br>');
   return sheetHtml({
     title: `${esc(j.type)} ${quote ? 'teklifi' : 'sözleşmesi'}`, no: j.no, date: fullDay(j.createdAt), customer: `${esc(c.name)}<br>${esc(c.phone)}`, dates: facts,

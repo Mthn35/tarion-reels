@@ -11,6 +11,7 @@ import { useStore } from '../store/useStore';
 import { ChevronRight, Plus, Scan, SettingsIcon } from '../ui/icons';
 import { Button, css, Empty, IconButton, ListRow, Section, T } from '../ui/kit';
 import { AppointmentRow, RentalRow } from '../ui/records';
+import { SyncNote } from './Account';
 import { useTheme } from '../ui/theme';
 
 const VEIL = Array.from({ length: 9 }, (_, i) => `M${300 + i * 5} -10C${250 + i * 14} 70 ${150 + i * 26} 120 ${90 + i * 42} 260`).join('');
@@ -39,6 +40,7 @@ export function TodayScreen() {
             <IconButton icon={SettingsIcon} label="Ayarlar" color={t.onField} onPress={() => nav.navigate('Settings')} />
           </View>
           <T s={30} w={700} c={t.onField} accessibilityRole="header" style={{ marginTop: 6 }}>{longDay(now)}</T>
+          <SyncNote color={t.onFieldSub} />
           <View style={{ flexDirection: 'row', marginTop: 20 }}>
             {figures.map(([label, n]) => (
               <View key={label} style={{ flex: 1 }}>

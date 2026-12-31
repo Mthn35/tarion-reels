@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
-import { MONTHS_SHORT, shortDay } from '../../domain/dates';
-import { isTravel, SESSIONS, stageOf } from '../../domain/panels';
+import { MONTHS_SHORT } from '../../domain/dates';
+import { SESSIONS, stageOf } from '../../domain/panels';
 import type { Job, JobPanel } from '../../domain/types';
 import { useNav } from '../../nav';
 import { useStore } from '../../store/useStore';
@@ -17,13 +17,12 @@ export function useJobText() {
   const resources = useStore((s) => s.resources);
   const name = (j: Job) => j.fields.couple || customers.get(j.customerId)?.name || 'Silinmiş müşteri';
   const hall = (j: Job) => resources.find((r) => r.id === j.resourceId)?.name;
-  const place = (j: Job, short = false) =>
+  const place = (j: Job) =>
     [
       j.type,
       j.panel === 'salon' && [hall(j), SESSIONS[j.session].toLocaleLowerCase('tr')].filter(Boolean).join(' '),
       j.panel === 'kuafor' && j.lines.map((l) => l.name).join(', '),
       j.panel !== 'salon' && j.fields.place,
-      isTravel(j) && !short && `${shortDay(j.date)} – ${shortDay(j.endDate)}`,
       !!j.guests && `${j.guests} kişi`,
     ].filter(Boolean).join(', ');
   return { name, hall, place };
@@ -53,7 +52,7 @@ export function JobRow({ job, sub, right, last, time }: { job: Job; sub?: string
     <ListRow
       left={<DateBlock job={job} time={time} />}
       title={name(job)}
-      sub={[place(job, !!sub), sub].filter(Boolean).join('\n')}
+      sub={[place(job), sub].filter(Boolean).join('\n')}
       right={right ?? <StageTag job={job} />}
       onPress={() => nav.navigate('Job', { id: job.id })}
       last={last}

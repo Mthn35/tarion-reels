@@ -11,11 +11,13 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, type ComponentType } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { startCloud, useCloud } from './src/cloud/cloud';
 import { JOBS } from './src/domain/panels';
 import type { PanelKey } from './src/domain/types';
 import type { Routes, Tabs } from './src/nav';
 import { syncReminders } from './src/platform/reminders';
 import { setWriteErrorHandler } from './src/platform/storage';
+import { NoShopScreen } from './src/screens/Account';
 import { AppointmentFormScreen } from './src/screens/Appointment';
 import { CalendarScreen } from './src/screens/Calendar';
 import { CashScreen, EntryFormScreen } from './src/screens/Cash';
@@ -29,7 +31,7 @@ import { SignatureScreen } from './src/screens/Signature';
 import { JobScreen } from './src/screens/jobs/JobDetail';
 import { JobFormScreen } from './src/screens/jobs/JobForm';
 import { JobToday } from './src/screens/jobs/JobToday';
-import { HoneymoonSales, OrgEvents, OrgStock, PhotoDeliveries, PhotoShoots } from './src/screens/jobs/Lists';
+import { OrgEvents, OrgStock, PhotoDeliveries, PhotoShoots } from './src/screens/jobs/Lists';
 import { SalonDay } from './src/screens/jobs/SalonDay';
 import { ServicesPage, ServicesTab } from './src/screens/jobs/Services';
 import { VenueCalendar, VenueHalls } from './src/screens/jobs/Venue';
@@ -69,7 +71,6 @@ const PANEL_TABS: Record<PanelKey, [TabDef, TabDef]> = {
   foto: [['Çekimler', Camera, PhotoShoots], ['Teslimler', Send, PhotoDeliveries]],
   organizasyon: [['Etkinlikler', Party, OrgEvents], ['Depo', Boxes, OrgStock]],
   kuafor: [['Randevular', Calendar, SalonDay], ['Hizmetler', Tags, ServicesTab]],
-  balayi: [['Satışlar', Calendar, HoneymoonSales], ['Fiyatlar', Tags, ServicesTab]],
 };
 
 function TabsScreen() {
@@ -130,12 +131,18 @@ export default function App() {
   const t = useTheme();
   const [fonts, fontError] = useFonts({ InstrumentSans_400Regular, InstrumentSans_500Medium, InstrumentSans_600SemiBold, InstrumentSans_700Bold });
   const hydrated = useHydrated();
-  const onboarded = useStore((s) => s.settings.onboarded && !!s.settings.panel);
+  const opened = useStore((s) => s.settings.onboarded && !!s.settings.panel);
+  const demo = useStore((s) => s.settings.demo);
+  const cloud = useCloud((s) => s.status);
+  // Üyelik açıkken defter yalnızca giriş yapana ya da örnek kayıtlarla gezene görünür.
+  const onboarded = opened && (cloud === 'off' || cloud === 'in' || demo);
   const panel = useStore((s) => s.settings.panel);
   const jobs = panel && panel !== 'gelinlik' ? JOBS[panel] : null;
   const failed = useBoot((s) => s.failed);
-  const ready = (fonts || !!fontError) && hydrated && !failed;
+  const loaded = (fonts || !!fontError) && hydrated && !failed;
+  const ready = loaded && (cloud !== 'loading' || demo);
   useReminders(ready);
+  useEffect(() => (loaded ? startCloud() : undefined), [loaded]);
   useEffect(() => { if (ready || failed) void SplashScreen.hideAsync(); }, [ready, failed]);
   if (failed) return <BrokenData />;
   if (!ready) return <View style={{ flex: 1, backgroundColor: t.field }} />;
@@ -168,7 +175,7 @@ export default function App() {
             <Stack.Screen name="Staff" component={StaffScreen} options={{ title: 'Personel' }} />
           </Stack.Navigator>
         </NavigationContainer>
-      ) : <WelcomeScreen />}
+      ) : cloud === 'noshop' ? <NoShopScreen /> : <WelcomeScreen />}
       <FeedbackHost />
       <DocumentPreview />
     </SafeAreaProvider>

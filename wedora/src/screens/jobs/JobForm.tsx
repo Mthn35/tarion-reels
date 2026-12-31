@@ -3,7 +3,7 @@ import { FlatList, View } from 'react-native';
 import { addDays, fullDay, maxDay, today } from '../../domain/dates';
 import { buildPlan, jobClashes, jobCost, jobMoney, jobTotal, moveJob, openInstallments, stockLeft, holdsDate } from '../../domain/jobs';
 import { money } from '../../domain/money';
-import { dateLabelFor, fieldsFor, isTravel, JOBS, PANEL, SESSIONS, tasksFor } from '../../domain/panels';
+import { JOBS, PANEL, SESSIONS } from '../../domain/panels';
 import type { ID, Installment, Job, Kurus, Method, Service, Session } from '../../domain/types';
 import { useNav, useParams } from '../../nav';
 import { successFeedback } from '../../platform/haptics';
@@ -41,9 +41,9 @@ export function JobFormScreen() {
     if (old) return old;
     const type = params?.type ?? source?.type ?? cfg.types[0]!;
     const date = params?.date ?? source?.date ?? (panel === 'kuafor' ? now : addDays(now, 1));
-    const tasks = tasksFor(panel, type).map(([before, text]) => ({ id: newId(), before, text, done: false }));
+    const tasks = cfg.tasks.map(([before, text]) => ({ id: newId(), before, text, done: false }));
     const base: Job = {
-      id: newId(), no: 0, panel, type, customerId: params?.customerId ?? '', stage: cfg.first, date, endDate: isTravel({ panel, type }) ? addDays(date, 6) : date, time: params?.time ?? '10:00', minutes: 60,
+      id: newId(), no: 0, panel, type, customerId: params?.customerId ?? '', stage: cfg.first, date, endDate: date, time: params?.time ?? '10:00', minutes: 60,
       session: params?.session ?? 'evening', resourceId: params?.resourceId ?? (panel === 'salon' ? halls[0]?.id : undefined), staffIds: params?.staffId ? [params.staffId] : [], guests: 0,
       optionUntil: cfg.hall ? addDays(now, 7) : undefined, deliverDue: cfg.delivery ? addDays(date, 30) : undefined, lines: [], equipment: [], tasks, plan: [], fields: {}, discount: 0, note: '', createdAt: now,
     };
@@ -62,7 +62,6 @@ export function JobFormScreen() {
   const change = (c: Partial<Job>) => setJ((x) => ({ ...x, ...c }));
   const setLine = (id: ID, c: Partial<DraftLine>) => setLines((ls) => ls.map((l) => (l.id === id ? { ...l, ...c } : l)));
 
-  const travel = isTravel(j);
   const draft: Job = { ...j, discount: discount ?? 0, lines: lines.map((l) => ({ ...l, price: l.price ?? 0, cost: l.cost ?? 0 })) };
   const total = jobTotal(draft);
   const cost = jobCost(draft);
@@ -76,12 +75,6 @@ export function JobFormScreen() {
   const keep = !!old && parts === initialParts && total === jobTotal(old) && until === (panel === 'foto' && old.deliverDue ? old.deliverDue : old.date);
   const plan: Omit<Installment, 'id'>[] = keep ? old.plan : parts ? [...(taken > 0 ? [{ date: old?.createdAt ?? now, amount: taken }] : []), ...buildPlan(total - taken, parts, now, maxDay(until, now))] : [];
 
-  const setType = (type: string) => setJ((x) => {
-    const fresh = tasksFor(panel, x.type).map(([, text]) => text);
-    const swapTasks = isTravel({ panel, type }) !== isTravel(x) && x.tasks.every((k) => !k.done && fresh.includes(k.text));
-    return { ...x, type, endDate: isTravel({ panel, type }) ? (x.endDate > x.date ? x.endDate : addDays(x.date, 6)) : panel === 'balayi' ? x.date : x.endDate,
-      ...(swapTasks ? { tasks: tasksFor(panel, type).map(([before, text]) => ({ id: newId(), before, text, done: false })) } : {}) };
-  });
   const addService = (s?: Service) => {
     setLines((ls) => [...ls, { id: newId(), name: s?.name ?? '', qty: 1, price: s?.price ?? 0, cost: s?.cost ?? 0, supplier: '', perGuest: !!s?.perGuest && !!cfg.guests }]);
     if (cfg.time && s?.minutes) setJ((x) => ({ ...x, minutes: lines.some((l) => services.some((v) => v.panel === panel && v.name === l.name && v.minutes)) ? x.minutes + s.minutes : s.minutes }));
@@ -97,7 +90,7 @@ export function JobFormScreen() {
     const final: Job = {
       ...draft, no: old?.no ?? store.nextNo(), note: j.note.trim(), lines: draft.lines.filter((l) => l.name.trim()).map((l) => ({ ...l, name: l.name.trim(), supplier: l.supplier.trim() })),
       equipment: j.equipment.filter((e) => e.qty > 0), tasks: j.tasks.filter((k) => k.text.trim()), plan: plan.map((p) => ({ ...p, id: newId() })),
-      optionUntil: j.stage === 'option' ? j.optionUntil : undefined, passportUntil: travel ? j.passportUntil : undefined, endDate: travel || cfg.equipment ? j.endDate : j.date,
+      optionUntil: j.stage === 'option' ? j.optionUntil : undefined, endDate: cfg.equipment ? j.endDate : j.date,
       fields: Object.fromEntries(Object.entries(j.fields).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v)),
     };
     const terms = (x: Job) => JSON.stringify([x.lines.map(({ name, qty, price, perGuest }) => [name, qty, price, perGuest]), x.guests, x.discount, x.date, x.session, x.resourceId, x.customerId]);
@@ -139,7 +132,7 @@ export function JobFormScreen() {
     }>
       {!old && starts.length > 1 && <Segmented value={j.stage} onChange={(stage) => change({ stage })} options={starts.map((s) => [s.key, s.key === 'quote' ? 'Teklif' : s.key === 'option' ? 'Opsiyon' : 'Kesin kayıt'] as const)} />}
 
-      <Section title="Tür"><Wrap>{cfg.types.map((x) => <Chip key={x} label={x} on={j.type === x} onPress={() => setType(x)} />)}</Wrap></Section>
+      <Section title="Tür"><Wrap>{cfg.types.map((x) => <Chip key={x} label={x} on={j.type === x} onPress={() => change({ type: x })} />)}</Wrap></Section>
 
       <Section title="Müşteri" gap={0}>
         {customers.has(j.customerId)
@@ -148,12 +141,12 @@ export function JobFormScreen() {
       </Section>
 
       <Section title="Zaman ve yer" gap={12}>
-        {travel || cfg.equipment ? (
+        {cfg.equipment ? (
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <DayField label={dateLabelFor(j)} value={j.date} style={{ flex: 1 }} onChange={(d) => setJ((x) => moveJob(x, d))} />
-            <DayField label={travel ? 'Dönüş' : 'Toplama günü'} value={j.endDate} min={j.date} style={{ flex: 1 }} onChange={(endDate) => change({ endDate })} />
+            <DayField label={cfg.dateLabel} value={j.date} style={{ flex: 1 }} onChange={(d) => setJ((x) => moveJob(x, d))} />
+            <DayField label="Toplama günü" value={j.endDate} min={j.date} style={{ flex: 1 }} onChange={(endDate) => change({ endDate })} />
           </View>
-        ) : <DayField label={dateLabelFor(j)} value={j.date} onChange={(d) => setJ((x) => moveJob(x, d))} />}
+        ) : <DayField label={cfg.dateLabel} value={j.date} onChange={(d) => setJ((x) => moveJob(x, d))} />}
         {cfg.hall && (
           <>
             {halls.length ? <Wrap>{halls.map((h) => <Chip key={h.id} label={`${h.name}, ${h.capacity} kişi`} on={j.resourceId === h.id} onPress={() => change({ resourceId: h.id })} />)}</Wrap>
@@ -219,10 +212,7 @@ export function JobFormScreen() {
       )}
 
       <Section title="Ayrıntılar" gap={12}>
-        {fieldsFor(j).map((f) => <Field key={f.key} label={f.label} placeholder={f.placeholder} value={j.fields[f.key] ?? ''} onChangeText={(v) => change({ fields: { ...j.fields, [f.key]: v } })} autoCapitalize={f.key === 'gallery' ? 'none' : 'sentences'} />)}
-        {travel && (j.passportUntil
-          ? <DayField label="Pasaport bitişi" value={j.passportUntil} onChange={(passportUntil) => change({ passportUntil })} />
-          : <Button title="Pasaport bitiş tarihi ekle" kind="soft" icon={Plus} onPress={() => change({ passportUntil: addDays(now, 365) })} />)}
+        {cfg.fields.map((f) => <Field key={f.key} label={f.label} placeholder={f.placeholder} value={j.fields[f.key] ?? ''} onChangeText={(v) => change({ fields: { ...j.fields, [f.key]: v } })} autoCapitalize={f.key === 'gallery' ? 'none' : 'sentences'} />)}
         <Field label="Not" value={j.note} onChangeText={(note) => change({ note })} multiline />
       </Section>
 

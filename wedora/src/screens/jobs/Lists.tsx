@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { addDays, diffDays, monthLabel, monthOf, shortDay, today } from '../../domain/dates';
 import { holdsDate, isClosed, jobMoney, stockLeft } from '../../domain/jobs';
 import { money } from '../../domain/money';
-import { isTravel, JOBS, stageOf } from '../../domain/panels';
+import { JOBS, stageOf } from '../../domain/panels';
 import type { Job } from '../../domain/types';
 import { useNav } from '../../nav';
 import { useStore } from '../../store/useStore';
@@ -17,8 +17,8 @@ import { JobRow, useJobPanel, useJobText } from './shared';
 
 type When = 'open' | 'past' | 'quote';
 
-/** Aya göre gruplanmış iş listesi: çekimler, organizasyonlar, satışlar. */
-function JobList({ title, extra, filter, tail }: { title: string; extra?: React.ReactNode; filter?: (j: Job) => boolean; tail?: (j: Job) => string | undefined }) {
+/** Aya göre gruplanmış iş listesi: çekimler ve organizasyonlar. */
+function JobList({ title, tail }: { title: string; tail?: (j: Job) => string | undefined }) {
   const t = useTheme();
   const nav = useNav();
   const insets = useSafeAreaInsets();
@@ -28,7 +28,7 @@ function JobList({ title, extra, filter, tail }: { title: string; extra?: React.
   const [when, setWhen] = useState<When>('open');
   const [query, setQuery] = useState('');
   const rows = jobs
-    .filter((j) => j.panel === panel && (!filter || filter(j)) && (when === 'quote' ? j.stage === 'quote' : when === 'past' ? isClosed(j) : !isClosed(j) && j.stage !== 'quote') && matches(query, name(j), place(j), j.no))
+    .filter((j) => j.panel === panel && (when === 'quote' ? j.stage === 'quote' : when === 'past' ? isClosed(j) : !isClosed(j) && j.stage !== 'quote') && matches(query, name(j), place(j), j.no))
     .sort((a, b) => (when === 'past' ? -1 : 1) * (a.date + a.time).localeCompare(b.date + b.time));
   return (
     <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top + 10 }}>
@@ -37,7 +37,6 @@ function JobList({ title, extra, filter, tail }: { title: string; extra?: React.
           <T s={28} w={700} accessibilityRole="header">{title}</T>
           <Button small title="Ekle" icon={Plus} onPress={() => nav.navigate('JobForm')} />
         </View>
-        {extra}
         <SearchField label="Müşteri, yer ya da numara ara" value={query} onChange={setQuery} />
         <Segmented value={when} onChange={setWhen} options={[['open', 'Açık'], ['quote', 'Teklif'], ['past', 'Kapanan']]} />
       </View>
@@ -63,18 +62,6 @@ export const PhotoShoots = () => <JobList title="Çekimler" />;
 export function OrgEvents() {
   const entries = useStore((s) => s.entries);
   return <JobList title="Organizasyonlar" tail={(j) => (j.stage === 'quote' || !j.lines.length ? undefined : `${j.tasks.filter((k) => k.done).length}/${j.tasks.length} görev, kâr ${money(jobMoney(j, entries).profit)}`)} />;
-}
-
-export function HoneymoonSales() {
-  const [kind, setKind] = useState<'all' | 'trip' | 'order'>('all');
-  return (
-    <JobList
-      title="Satışlar"
-      filter={(j) => kind === 'all' || isTravel(j) === (kind === 'trip')}
-      extra={<ChipScroll>{([['all', 'Hepsi'], ['trip', 'Balayı turları'], ['order', 'Siparişler']] as const).map(([k, l]) => <Chip key={k} label={l} on={kind === k} onPress={() => setKind(k)} />)}</ChipScroll>}
-      tail={(j) => (isTravel(j) ? undefined : j.lines.map((l) => `${l.qty > 1 ? `${l.qty} ` : ''}${l.name}`).join(', '))}
-    />
-  );
 }
 
 /** Çekim bittikten sonraki yol: seçim, kurgu, teslim. */

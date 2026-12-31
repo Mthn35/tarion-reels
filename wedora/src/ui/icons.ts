@@ -2,7 +2,6 @@ export { default as Boxes } from 'lucide-react-native/icons/boxes';
 export { default as Building } from 'lucide-react-native/icons/landmark';
 export { default as Copy } from 'lucide-react-native/icons/copy';
 export { default as Party } from 'lucide-react-native/icons/party-popper';
-export { default as Plane } from 'lucide-react-native/icons/plane';
 export { default as Send } from 'lucide-react-native/icons/package-check';
 export { default as Tags } from 'lucide-react-native/icons/tags';
 export { default as Truck } from 'lucide-react-native/icons/truck';

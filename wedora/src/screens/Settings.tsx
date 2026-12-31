@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { today } from '../domain/dates';
+import { useCloud } from '../cloud/cloud';
 import { exportBackup, parseBackup } from '../domain/backup';
 import { JOBS, PANEL } from '../domain/panels';
 import { EMPTY_DATA, type Kurus, type Settings, type Staff } from '../domain/types';
@@ -10,10 +11,11 @@ import { askReminderPermission, remindersSupported } from '../platform/reminders
 import { dataOf, newId, useStore } from '../store/useStore';
 import { attempt, confirm, toast } from '../ui/feedback';
 import { ChevronRight, Plus, Trash } from '../ui/icons';
-import { Button, Empty, Field, ListRow, MoneyField, Page, Section, Sheet, Stepper, T } from '../ui/kit';
+import { Button, Empty, Field, ListRow, MoneyField, Notice, Page, Section, Sheet, Stepper, T } from '../ui/kit';
 import { ToggleRow } from '../ui/records';
 import { useTheme } from '../ui/theme';
 import { PanelIcon } from '../ui/Brand';
+import { AccountSection, LeaveSection } from './Account';
 import { PanelGrid } from './Welcome';
 
 export function SettingsScreen() {
@@ -23,6 +25,8 @@ export function SettingsScreen() {
   const { settings, setSettings, staff } = store;
   const [fee, setFee] = useState<Kurus | null>(settings.lateFeePerDay);
   const panel = settings.panel ?? 'gelinlik';
+  const member = useCloud((s) => s.status === 'in') && !settings.demo;
+  const staffOnly = useCloud((s) => s.me?.role === 'staff') && member;
   const text = (key: 'shopName' | 'ownerName' | 'phone' | 'email' | 'city' | 'address' | 'terms') => ({ value: settings[key], onChangeText: (v: string) => setSettings({ [key]: v } as Partial<Settings>) });
 
   const restore = () => attempt(async () => {
@@ -32,14 +36,21 @@ export function SettingsScreen() {
     if (!data) return 'Bu dosya bir Wedora yedeği değil ya da bozuk.';
     confirm({
       title: 'Yedek yüklensin mi?',
-      body: `Yedekte ${data.customers.length} müşteri, ${data.rentals.length + data.jobs.length} işlem var. Telefondaki kayıtların yerine geçer.`,
+      body: `Yedekte ${data.customers.length} müşteri, ${data.rentals.length + data.jobs.length} işlem var. ${member ? 'İşletmedeki herkesin kayıtlarının' : 'Telefondaki kayıtların'} yerine geçer.`,
       action: 'Yükle', danger: true,
-      onYes: () => { store.replaceAll({ ...data, settings: { ...data.settings, onboarded: true } }); toast('Yedek yüklendi'); },
+      onYes: () => { store.replaceAll({ ...data, settings: { ...data.settings, onboarded: true, demo: false } }); toast('Yedek yüklendi'); },
     });
   }, 'Dosya okunamadı');
 
   return (
     <Page>
+      {settings.demo && (
+        <Notice tone="warn">
+          <T w={600} c={t.warnInk}>Örnek kayıtlarla geziyorsun.</T>
+          <Button small title="Kendi panelimi aç" style={{ alignSelf: 'flex-start' }} onPress={() => confirm({ title: 'Kendi panelini açalım', body: 'Örnek kayıtlar silinir, kayıt ekranına dönersin.', action: 'Devam et', onYes: () => store.replaceAll(EMPTY_DATA) })} />
+        </Notice>
+      )}
+      {member && <AccountSection />}
       <Section title="Panelim" gap={0}>
         <ListRow left={<PanelIcon panel={panel} color={t.primary} />} title={PANEL[panel].name} sub={PANEL[panel].about} right={<T w={600} c={t.primary}>Değiştir</T>} onPress={() => nav.navigate('PanelPick')} />
         {panel !== 'gelinlik' && <ListRow title={JOBS[panel].serviceNoun} sub="Fiyat listesi" right={<ChevronRight size={20} color={t.sub} />} onPress={() => nav.navigate('Services')} last />}
@@ -77,11 +88,12 @@ export function SettingsScreen() {
         />
       </Section>
       <Section title="Yedek" gap={10}>
-        <T c={t.sub}>Kayıtlar yalnızca bu cihazda durur. Telefon kaybolursa geri gelmesi için düzenli yedek al. Ürün fotoğrafları yedeğe girmez.</T>
+        <T c={t.sub}>{member ? 'Kayıtların hesabında saklanır. İstersen ayrıca dosya olarak da alabilirsin. Ürün fotoğrafları yalnızca çekildiği telefonda durur.' : 'Kayıtlar yalnızca bu cihazda durur. Telefon kaybolursa geri gelmesi için düzenli yedek al. Ürün fotoğrafları yedeğe girmez.'}</T>
         <Button title="Yedek al" kind="soft" onPress={() => void attempt(() => shareText(exportBackup(dataOf(store)), `wedora-yedek-${today()}.json`, 'application/json'), 'Yedek alınamadı')} />
-        <Button title="Yedekten yükle" kind="soft" onPress={() => void restore()} />
-        <Button title="Bütün kayıtları sil" kind="danger" onPress={() => confirm({ title: 'Bütün kayıtlar silinsin mi?', body: 'Müşteriler, işler, ürünler, fotoğraflar ve kasa silinir. Bu işlem geri alınamaz.', action: 'Hepsini sil', danger: true, onYes: () => { nav.popToTop(); store.replaceAll(EMPTY_DATA); deleteAllPhotos(); } })} />
+        {!staffOnly && <Button title="Yedekten yükle" kind="soft" onPress={() => void restore()} />}
+        {!member && <Button title="Bütün kayıtları sil" kind="danger" onPress={() => confirm({ title: 'Bütün kayıtlar silinsin mi?', body: 'Müşteriler, işler, ürünler, fotoğraflar ve kasa silinir. Bu işlem geri alınamaz.', action: 'Hepsini sil', danger: true, onYes: () => { nav.popToTop(); store.replaceAll(EMPTY_DATA); deleteAllPhotos(); } })} />}
       </Section>
+      {member && <LeaveSection />}
     </Page>
   );
 }

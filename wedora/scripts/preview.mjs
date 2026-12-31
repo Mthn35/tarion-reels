@@ -19,7 +19,7 @@ for (const name of readdirSync(jsDir)) {
   writeFileSync(join(target, name), js);
 }
 writeFileSync(join(target, 'index.html'), html
-  .replace(/<title>.*?<\/title>/, '<title>Wedora</title><meta name="claude:search" content="Düğün sektöründeki işletmeler için mobil uygulamanın denenebilir önizlemesi. Kullanıcı altı panelden birini seçer: gelinlik ve abiye, düğün salonu, fotoğraf ve video, organizasyon, kuaför ve makyaj, balayı ve düğün alışverişi. Takvim, sözleşme, ödeme planı ve kasa ekranları var. Kırmızı başlıklı, yüzük logolu bir işletme defteri.">')
+  .replace(/<title>.*?<\/title>/, '<title>Wedora</title><meta name="claude:search" content="Düğün sektöründeki işletmeler için mobil uygulamanın denenebilir önizlemesi. Kullanıcı beş panelden birini seçer: gelinlik ve abiye, düğün salonu, fotoğraf ve video, organizasyon ya da kuaför ve makyaj. Takvim, sözleşme, ödeme planı ve kasa ekranları var. Kırmızı başlıklı, yüzük logolu bir işletme defteri.">')
   .replace(/<link rel="icon"[^>]*>/, '')
   .replace(/src="[^"]*index-[0-9a-f]+\.js"/, `src="./${entry}"`));
 console.log(readdirSync(target).join('\n'));

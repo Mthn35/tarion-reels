@@ -1,7 +1,7 @@
 import { addDays, addMonths, diffDays, maxDay, minDay, minutesOf, monthOf, relativeDay, shortDay, weekdayOf } from './dates';
 import { agendaFor, agendaSummary } from './agenda';
 import { money, sum } from './money';
-import { isTravel, SESSIONS } from './panels';
+import { SESSIONS } from './panels';
 import type { DayKey, Entry, ID, Installment, Job, JobPanel, Kurus, Resource, Session, ShopData, Staff } from './types';
 
 const times = (j: Pick<Job, 'guests'>, l: { qty: number; perGuest: boolean }) => l.qty * (l.perGuest ? j.guests : 1);
@@ -105,9 +105,6 @@ export function jobClashes(j: Job, data: { jobs: Job[]; resources: Resource[]; s
     if (need.qty > left) out.push({ level: 'hard', text: `${item.name}: ${need.qty} gerekiyor, bu tarihte ${Math.max(0, left)} boşta.` });
   }
 
-  if (j.passportUntil && j.passportUntil < addDays(j.endDate, 183))
-    out.push({ level: 'soft', text: 'Pasaport, dönüşten sonraki 6 ay dolmadan bitiyor. Birçok ülke bunu kabul etmez.' });
-
   // Teklif takvimi tutmaz, yalnızca uyarır.
   return j.stage === 'quote' ? out.map((c) => ({ ...c, level: 'soft' as const })) : out;
 }
@@ -165,26 +162,25 @@ export function jobAgenda(data: Pick<ShopData, 'jobs' | 'entries'>, panel: JobPa
   const item = (job: Job, detail: string, late = false, extra = ''): AgendaItem => ({ key: job.id + extra, job, detail, late });
   const byDate = [...live].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const paidOf = (j: Job) => jobMoney(j, data.entries).paid;
-  const orders = (j: Job) => panel === 'balayi' && !isTravel(j);
 
-  const waiting = (j: Job) => ['confirmed', 'booked', 'planning', 'setup'].includes(j.stage) || isTravel(j);
+  const waiting = (j: Job) => ['confirmed', 'booked', 'planning', 'setup'].includes(j.stage);
 
   return {
-    stale: day !== now ? [] : byDate.filter((j) => !orders(j) && waiting(j) && j.endDate < now).map((j) => item(j, `${relativeDay(j.endDate, now)}, durumunu güncelle`, true)),
-    today: byDate.filter((j) => !orders(j) && j.date <= day && day <= j.endDate && holdsDate(j, now)).map((j) => item(j, isTravel(j) && j.date < day ? `Yolda, dönüş ${shortDay(j.endDate)}` : '')),
+    stale: day !== now ? [] : byDate.filter((j) => waiting(j) && j.endDate < now).map((j) => item(j, `${relativeDay(j.endDate, now)}, durumunu güncelle`, true)),
+    today: byDate.filter((j) => j.date <= day && day <= j.endDate && holdsDate(j, now)).map((j) => item(j, '')),
     tasks: byDate.flatMap((j) => j.tasks
       .filter((t) => !t.done && taskDue(j, t.before) <= day && (panel !== 'salon' || holdsDate(j, now)))
       .map((t) => ({ ...item(j, t.text, taskDue(j, t.before) < now, t.id), taskId: t.id }))),
     options: byDate.filter((j) => j.stage === 'option' && j.optionUntil && j.optionUntil <= addDays(day, 2))
       .map((j) => item(j, j.optionUntil! < now ? 'Opsiyon süresi doldu' : `Opsiyon ${relativeDay(j.optionUntil!, now)} bitiyor`, j.optionUntil! < now)),
-    deliveries: byDate.map((j) => [j, orders(j) ? j.date : j.stage !== 'booked' ? j.deliverDue : undefined] as const)
+    deliveries: byDate.map((j) => [j, j.stage !== 'booked' ? j.deliverDue : undefined] as const)
       .filter((x): x is [Job, DayKey] => !!x[1] && x[1] <= addDays(day, 3))
       .map(([j, due]) => item(j, due < now ? `Teslim ${diffDays(due, now)} gün gecikti` : `Teslim ${relativeDay(due, now)}`, due < now)),
     payments: byDate.filter((j) => j.stage !== 'option').flatMap((j) => {
       const due = openInstallments(j, paidOf(j)).filter((p) => p.open > 0 && p.date <= day);
       return due.length ? [item(j, `${money(sum(due, (p) => p.open))}, ${relativeDay(due[0]!.date, now)}`, due[0]!.date < now)] : [];
     }),
-    soon: byDate.filter((j) => !orders(j) && holdsDate(j, now) && j.date > day && j.date <= addDays(day, 7)).map((j) => item(j, relativeDay(j.date, now))),
+    soon: byDate.filter((j) => holdsDate(j, now) && j.date > day && j.date <= addDays(day, 7)).map((j) => item(j, relativeDay(j.date, now))),
   };
 }
 
@@ -194,7 +190,7 @@ export function daySummary(data: ShopData, day: DayKey, now: DayKey): string | n
   if (!panel || panel === 'gelinlik') return agendaSummary(agendaFor(data, day, now));
   const a = jobAgenda(data, panel, day, now);
   const parts = [
-    a.today.length && `${a.today.length} ${{ salon: 'etkinlik', foto: 'çekim', organizasyon: 'organizasyon', kuafor: 'randevu', balayi: 'yolculuk' }[panel]}`,
+    a.today.length && `${a.today.length} ${{ salon: 'etkinlik', foto: 'çekim', organizasyon: 'organizasyon', kuafor: 'randevu' }[panel]}`,
     a.tasks.length && `${a.tasks.length} görev`,
     a.options.length && `${a.options.length} opsiyon`,
     a.deliveries.length && `${a.deliveries.length} teslim`,

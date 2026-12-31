@@ -5,7 +5,7 @@ import { jobContractHtml } from '../../domain/documents';
 import { isClosed, jobClashes, jobMoney, lineTotal, openInstallments, taskDue } from '../../domain/jobs';
 import { jobMessages } from '../../domain/messages';
 import { money } from '../../domain/money';
-import { dateLabelFor, fieldsFor, isTravel, JOBS, PANEL, SESSIONS, stageOf } from '../../domain/panels';
+import { JOBS, PANEL, SESSIONS, stageOf } from '../../domain/panels';
 import { METHODS, type Job, type Kurus } from '../../domain/types';
 import { useNav, useParams } from '../../nav';
 import { shareDocument } from '../../platform/files';
@@ -60,16 +60,15 @@ export function JobScreen() {
   };
 
   const facts: [string, string][] = [
-    [dateLabelFor(j), fullDay(j.date)],
+    [cfg.dateLabel, fullDay(j.date)],
     ...(cfg.time ? [['Saat', `${j.time}, ${j.minutes} dk`] as [string, string]] : []),
-    ...(j.endDate !== j.date ? [[isTravel(j) ? 'Dönüş' : 'Toplama', fullDay(j.endDate)] as [string, string]] : []),
+    ...(j.endDate !== j.date ? [['Toplama', fullDay(j.endDate)] as [string, string]] : []),
     ...(hall ? [['Salon', `${hall.name}, ${SESSIONS[j.session].toLocaleLowerCase('tr')}`] as [string, string]] : []),
     ...(cfg.guests && j.guests ? [['Davetli', `${j.guests} kişi`] as [string, string]] : []),
     ...(team ? [[cfg.staff === 'one' ? 'Personel' : 'Ekip', team] as [string, string]] : []),
     ...(j.stage === 'option' && j.optionUntil ? [['Opsiyon', `${shortDay(j.optionUntil)}, ${relativeDay(j.optionUntil, now)}`] as [string, string]] : []),
     ...(j.deliverDue ? [[cfg.delivery ?? 'Teslim', fullDay(j.deliverDue)] as [string, string]] : []),
-    ...(j.passportUntil ? [['Pasaport bitişi', fullDay(j.passportUntil)] as [string, string]] : []),
-    ...fieldsFor(j).filter((f) => j.fields[f.key]).map((f) => [f.label, j.fields[f.key]!] as [string, string]),
+    ...cfg.fields.filter((f) => j.fields[f.key]).map((f) => [f.label, j.fields[f.key]!] as [string, string]),
   ];
 
   return (

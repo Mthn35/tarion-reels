@@ -157,9 +157,9 @@ export interface Staff {
   commission: number;
 }
 
-export const PANELS = ['gelinlik', 'salon', 'foto', 'organizasyon', 'kuafor', 'balayi'] as const;
+export const PANELS = ['gelinlik', 'salon', 'foto', 'organizasyon', 'kuafor'] as const;
 export type PanelKey = (typeof PANELS)[number];
-/** Gelinlik paneli kiralama kayıtlarıyla çalışır; diğer beşi iş kayıtlarıyla. */
+/** Gelinlik paneli kiralama kayıtlarıyla çalışır; diğer dördü iş kayıtlarıyla. */
 export type JobPanel = Exclude<PanelKey, 'gelinlik'>;
 
 export interface JobLine {
@@ -206,7 +206,6 @@ export interface Job {
   guests: number;
   optionUntil?: DayKey;
   deliverDue?: DayKey;
-  passportUntil?: DayKey;
   lines: JobLine[];
   equipment: { resourceId: ID; qty: number }[];
   tasks: JobTask[];
@@ -219,7 +218,7 @@ export interface Job {
   createdAt: DayKey;
 }
 
-/** Fiyat listesi: menü, çekim paketi, saç, balayı turu. */
+/** Fiyat listesi: menü, çekim paketi, saç. */
 export interface Service {
   id: ID;
   panel: JobPanel;
@@ -254,6 +253,8 @@ export interface Settings {
   terms: string;
   reminders: boolean;
   onboarded: boolean;
+  /** Örnek kayıtlarla geziliyor; buluta gönderilmez. */
+  demo: boolean;
 }
 
 export interface ShopData {
@@ -304,5 +305,6 @@ export const EMPTY_DATA: ShopData = {
     terms: DEFAULT_TERMS,
     reminders: false,
     onboarded: false,
+    demo: false,
   },
 };

@@ -1,6 +1,6 @@
 import { addDays, addMonths, monthOf, weekdayOf } from './dates';
 import { buildPlan, jobTotal } from './jobs';
-import { PANEL, tasksFor, termsFor, TRAVEL } from './panels';
+import { JOBS, PANEL, termsFor } from './panels';
 import { EMPTY_DATA, type Appointment, type Category, type Customer, type DayKey, type Entry, type Job, type JobPanel, type PanelKey, type Product, type Rental, type Resource, type Service, type ShopData, type Staff } from './types';
 
 const TL = 100;
@@ -99,11 +99,11 @@ function dressDemo(now: DayKey): ShopData {
       { id: 's2', name: 'Hatice', role: 'Terzi', commission: 0 },
       { id: 's3', name: 'Elif', role: 'Kuaför', commission: 40 },
     ],
-    settings: { ...EMPTY_DATA.settings, panel: 'gelinlik', shopName: 'Örnek Moda Evi', phone: '0500 000 00 00', address: 'Örnek Cad. 1', onboarded: true },
+    settings: { ...EMPTY_DATA.settings, panel: 'gelinlik', shopName: 'Örnek Moda Evi', phone: '0500 000 00 00', address: 'Örnek Cad. 1', onboarded: true, demo: true },
   };
 }
 
-const SHOP: Record<JobPanel, string> = { salon: 'Örnek Davet Salonları', foto: 'Örnek Stüdyo', organizasyon: 'Örnek Organizasyon', kuafor: 'Örnek Güzellik Salonu', balayi: 'Örnek Balayı ve Çeyiz' };
+const SHOP: Record<JobPanel, string> = { salon: 'Örnek Davet Salonları', foto: 'Örnek Stüdyo', organizasyon: 'Örnek Organizasyon', kuafor: 'Örnek Güzellik Salonu' };
 
 function jobDemo(now: DayKey, panel: JobPanel): ShopData {
   const d = (n: number) => addDays(now, n);
@@ -131,7 +131,7 @@ function jobDemo(now: DayKey, panel: JobPanel): ShopData {
         const v = services.find((y) => y.name === name)!;
         return { id: `${id}l${i}`, name, qty, price: v.price, cost: v.cost, supplier: '', perGuest: v.perGuest };
       }),
-      equipment: [], tasks: tasksFor(panel, type).map(([before, text], i) => ({ id: `${id}t${i}`, text, before, done: addDays(date, -before) < now })), plan: [], fields: {}, discount: 0, note: '', createdAt: d(created), ...rest,
+      equipment: [], tasks: JOBS[panel].tasks.map(([before, text], i) => ({ id: `${id}t${i}`, text, before, done: addDays(date, -before) < now })), plan: [], fields: {}, discount: 0, note: '', createdAt: d(created), ...rest,
     };
     const total = jobTotal(j);
     const taken = stage === 'quote' || stage === 'option' ? 0 : Math.round((total * paid) / 10000) * 10000;
@@ -175,7 +175,7 @@ function jobDemo(now: DayKey, panel: JobPanel): ShopData {
     job(4, 'Açılış', 'quote', d(16), ['Işık ve ses', 'Karşılama masası'], { created: -3 });
     past('Düğün', 'Çiçek süsleme', [23, 51, 88, 115, 142], { staffIds: ['s1'] });
     jobs.filter((j) => j.stage === 'done').forEach((j) => entry({ date: j.date, kind: 'expense', amount: 14500 * TL, method: 'transfer', category: 'Tedarikçi', jobId: j.id, note: 'Çiçekçi' }));
-  } else if (panel === 'kuafor') {
+  } else {
     services = [service('Gelin saçı', 4500, { minutes: 90 }), service('Gelin makyajı', 4000, { minutes: 75 }), service('Topuz', 1200, { minutes: 60 }), service('Makyaj', 1100, { minutes: 45 }), service('Fön', 350, { minutes: 30 }), service('Kesim', 500, { minutes: 45 }), service('Boya', 1900, { minutes: 120 }), service('Manikür', 400, { minutes: 45 })];
     team = staff(['Elif', 'Saç', 35], ['Derya', 'Makyaj', 35], ['Seda', 'Manikür', 25]);
     const visit = (c: number, type: string, on: number, time: string, staffId: string, item: string, stage = 'booked', paid = 0) =>
@@ -190,17 +190,6 @@ function jobDemo(now: DayKey, panel: JobPanel): ShopData {
     visit(6, 'Günlük', 1, '10:00', 's1', 'Kesim');
     visit(4, 'Prova', 2, '12:00', 's2', 'Gelin makyajı', 'booked', 0.3);
     [3, 6, 11, 17, 24, 33, 41, 58, 69, 84, 97, 120, 141].forEach((n, i) => visit((i % 6) + 1, 'Günlük', -n, '11:00', `s${(i % 2) + 1}`, services[i % 7]!.name, 'done', 1));
-  } else {
-    services = [service('Yurt içi balayı', 34000, { cost: 28500 * TL }), service('Yurt dışı balayı', 92000, { cost: 79000 * TL }), service('Davetiye', 28, { cost: 15 * TL }), service('Nikâh şekeri', 45, { cost: 26 * TL }), service('Çeyiz seti', 24500, { cost: 17000 * TL }), service('Alyans', 31000, { cost: 25500 * TL })];
-    team = staff(['Pelin', 'Satış', 3]);
-    job(1, TRAVEL, 'booked', d(5), ['Yurt dışı balayı'], { endDate: d(12), fields: { place: 'Bali', hotel: 'Deniz manzaralı villa' }, passportUntil: d(120), staffIds: ['s1'], installments: 3, paid: 0.4, created: -75 });
-    job(2, TRAVEL, 'ready', d(-2), ['Yurt içi balayı'], { endDate: d(3), fields: { place: 'Kapadokya', hotel: 'Mağara otel' }, staffIds: ['s1'], paid: 1, created: -30 });
-    job(3, 'Davetiye', 'booked', d(1), [['Davetiye', 300]], { paid: 0.5, created: -9 });
-    job(4, 'Nikâh şekeri', 'ready', d(-1), [['Nikâh şekeri', 250]], { paid: 0.5, created: -14 });
-    job(5, 'Çeyiz', 'booked', d(18), ['Çeyiz seti'], { installments: 3, created: -8 });
-    job(6, TRAVEL, 'quote', d(55), ['Yurt dışı balayı'], { endDate: d(62), fields: { place: 'Maldivler' }, created: -1 });
-    past(TRAVEL, 'Yurt içi balayı', [26, 63, 92, 128], { staffIds: ['s1'] });
-    jobs.filter((j) => j.stage === 'done').forEach((j) => entry({ date: j.createdAt, kind: 'expense', amount: 28500 * TL, method: 'transfer', category: 'Tedarikçi', jobId: j.id, note: 'Otel ve ulaşım' }));
   }
   for (let i = 0; i < 6; i++) {
     const day = addDays(`${addMonths(monthOf(now), -i)}-01`, 1);
@@ -208,6 +197,6 @@ function jobDemo(now: DayKey, panel: JobPanel): ShopData {
   }
   return {
     ...EMPTY_DATA, customers, jobs, entries, services, resources, staff: team,
-    settings: { ...EMPTY_DATA.settings, panel, terms: termsFor(panel), shopName: SHOP[panel], phone: '0500 000 00 00', address: 'Örnek Cad. 1', onboarded: true },
+    settings: { ...EMPTY_DATA.settings, panel, terms: termsFor(panel), shopName: SHOP[panel], phone: '0500 000 00 00', address: 'Örnek Cad. 1', onboarded: true, demo: true },
   };
 }

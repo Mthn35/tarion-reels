@@ -36,7 +36,7 @@ export function parseBackup(text: string): ShopData | null {
     rows(d.jobs, (r) =>
       num(r.no) && r.panel !== 'gelinlik' && PANELS.includes(r.panel as never) && str(r.type) && str(r.stage) && str(r.customerId) && isDay(r.date) && isDay(r.endDate) && isDay(r.createdAt) &&
       /^\d\d:\d\d$/.test(String(r.time)) && [r.minutes, r.guests, r.discount].every(num) && ['day', 'evening', 'full'].includes(r.session as string) &&
-      [r.optionUntil, r.deliverDue, r.passportUntil].every((x) => x === undefined || isDay(x)) && Array.isArray(r.staffIds) && r.staffIds.every(str) &&
+      [r.optionUntil, r.deliverDue].every((x) => x === undefined || isDay(x)) && Array.isArray(r.staffIds) && r.staffIds.every(str) &&
       rows(r.lines, (l) => str(l.name) && [l.qty, l.price, l.cost].every(num)) && rows(r.tasks, (t) => str(t.text) && num(t.before)) && rows(r.plan, (p) => isDay(p.date) && num(p.amount)) &&
       Array.isArray(r.equipment) && r.equipment.every((e) => str(e?.resourceId) && num(e?.qty)) && typeof r.fields === 'object' && r.fields !== null && Object.values(r.fields).every(str)) &&
     rows(d.services, (r) => str(r.name) && [r.price, r.cost, r.minutes].every(num)) &&

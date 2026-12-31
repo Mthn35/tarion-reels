@@ -7,7 +7,7 @@ Yayından önce "Wedora" adının App Store, Google Play ve TÜRKPATENT'te boş 
 | Ad | 30 | Wedora: Düğün İşletmeleri |
 | Alt başlık (App Store) | 30 | Takvim, sözleşme, ödeme, kasa |
 | Kısa açıklama (Google Play) | 80 | Gelinlikçi, salon, fotoğrafçı, organizasyon ve kuaför için işletme defteri. |
-| Anahtar kelimeler (App Store) | 100 | gelinlik,abiye,kiralama,salon,fotoğrafçı,organizasyon,kuaför,makyaj,balayı,davetiye,randevu,kapora |
+| Anahtar kelimeler (App Store) | 100 | gelinlik,abiye,kiralama,salon,fotoğrafçı,organizasyon,kuaför,makyaj,randevu,kapora,sözleşme,taksit |
 | Kategori | | İş |
 
 ## Açıklama
@@ -29,18 +29,28 @@ Görev listesi, tedarikçi maliyeti, depo ve iş başına kâr.
 KUAFÖR VE MAKYAJ
 Personelin gününü yan yana gör, boş saate dokunup randevu aç, primi hesaplat.
 
-BALAYI VE DÜĞÜN ALIŞVERİŞİ
-Tur ve sipariş satışı, maliyet, teslim tarihi ve pasaport kontrolü.
-
 HER PANELDE
 Müşteri kartı, parmakla imzalanan sözleşme, kapora ve taksit planı, WhatsApp'ta hazır mesajlar ve kasa.
 
-Kayıtların telefonunda kalır, internet gerekmez. İstediğin zaman yedek alabilirsin.
+BİRLİKTE ÇALIŞ
+Personelini davet et, herkes aynı defteri görsün. İnternet kesilse de kayıt almaya devam et, bağlanınca eşitlensin.
 
 ## İnceleme notu (App Store'un inceleme ekibi için)
 
-The app needs no login. On the first screen pick any business type, then tap "Önce örnek kayıtlarla gez" to load sample data. The camera is used only to scan product labels and take product photos.
+Without an account: pick any business type on the first screen, then tap "Önce örnek kayıtlarla gez" to load sample data.
+With an account: use the test account entered in App Store Connect. Account deletion: Ayarlar > Hesabımı sil.
+The camera is used only to scan product labels and take product photos.
+
+Gönderirken App Store Connect'e çalışan bir deneme hesabı yaz.
 
 ## Gizlilik formu cevapları
 
-Bu sürüm hiçbir veriyi sunucuya göndermez: App Store'da "Data Not Collected", Google Play'de "No data collected". Üyelik sunucusu, reklam ya da analiz eklenirse cevaplar değişmeli.
+Veriler üyelik sunucusuna gider; iki mağazada da bildirilmeli. Takip (tracking) ve reklam yok.
+
+| Veri | Amaç | Kimliğe bağlı |
+|---|---|---|
+| Ad, e-posta, telefon | Hesap ve uygulamanın çalışması | Evet |
+| Kullanıcının girdiği müşteri kayıtları, ölçüler, notlar, imza | Uygulamanın çalışması | Evet |
+| Ödeme hareketleri (kullanıcının yazdığı tutarlar) | Uygulamanın çalışması | Evet |
+
+Google Play ayrıca hesap silme için herkese açık bir internet adresi ister.

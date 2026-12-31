@@ -11,14 +11,14 @@ Düğün sektöründeki işletmeler için iPhone, iPad ve Android uygulaması. �
 | Fotoğraf ve video | Çekimler, teslim hattı (seçim, kurgu, teslim) | Ekibe aynı saatte iki çekim yazılırsa uyarır; geciken teslim öne çıkar |
 | Organizasyon firmaları | Etkinlik planı, depo, tedarikçi ve kâr | Depoda olmayan malzeme yazılmaz; görevler etkinlik gününe göre hatırlatılır |
 | Kuaför ve makyaj | Personel çizelgesi, hizmet listesi, prim | Aynı personele üst üste randevuda uyarır |
-| Balayı ve düğün alışverişi | Tur ve sipariş satışı, fiyat ve maliyet | Pasaport süresi yetmiyorsa uyarır; geciken sipariş öne çıkar |
 
-Her panelde ortak: müşteri kartı, teklif ve sözleşme (PDF, parmakla imza), kapora ve taksit planı, WhatsApp mesajları, kasa, sabah iş özeti, yedek, koyu tema. İnternet gerekmez. Panel sonradan Ayarlar'dan değiştirilebilir; eski kayıtlar silinmez.
+Her panelde ortak: üyelik ve personel daveti, telefonlar arası eşitleme, müşteri kartı, teklif ve sözleşme (PDF, parmakla imza), kapora ve taksit planı, WhatsApp mesajları, kasa, sabah iş özeti, yedek, koyu tema. İnternet kesilince de çalışır. Panel sonradan Ayarlar'dan değiştirilebilir; eski kayıtlar silinmez.
 
 ## Henüz yok
 
-- **Üyelik sunucusu:** kayıt formundaki bilgiler ve bütün kayıtlar yalnızca o telefonda durur. Şifreyle giriş, birden çok telefon ve abonelik için sunucu gerekir.
-- Ürün fotoğrafları yedek dosyasına girmez.
+- **Canlı sunucu bağlantısı:** üyelik kodu hazır ve testli; Supabase projesinin adresi `src/cloud/config.ts` dosyasına yazılınca açılır. Kurulum: [supabase/README.md](supabase/README.md).
+- Aylık abonelik ve ödeme alma yok.
+- Ürün fotoğrafları eşitlenmez ve yedek dosyasına girmez.
 - E-fatura yok.
 
 ## Çalıştırma

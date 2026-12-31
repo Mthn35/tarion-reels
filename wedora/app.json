@@ -73,6 +73,12 @@
         {
           "color": "#D10D2A"
         }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
       ]
     ]
   }
